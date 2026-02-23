@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="g1" x1="32" y1="6" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="g2" x1="10" y1="20" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="g3" x1="54" y1="20" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Top facet (brightest) -->
+  <polygon points="32,6 50,24 32,20 14,24" fill="url(#g1)" opacity="1"/>
+
+  <!-- Left facet (mid tone) -->
+  <polygon points="14,24 32,20 32,58" fill="url(#g2)" opacity="0.85"/>
+
+  <!-- Right facet (darker) -->
+  <polygon points="50,24 32,20 32,58" fill="url(#g3)" opacity="0.65"/>
+
+  <!-- Inner edge highlight -->
+  <line x1="32" y1="20" x2="32" y2="58" stroke="white" stroke-opacity="0.2" stroke-width="1"/>
+  <line x1="32" y1="6" x2="14" y2="24" stroke="white" stroke-opacity="0.3" stroke-width="1"/>
+  <line x1="32" y1="6" x2="50" y2="24" stroke="white" stroke-opacity="0.15" stroke-width="1"/>
+</svg>
