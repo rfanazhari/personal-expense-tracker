@@ -296,11 +296,14 @@ Ambil dari: Supabase Dashboard → Project Settings → API
 1.7 Kategori Pengeluaran (Default)
 
   'Gaji Pokok',
+  'Tabungan',
   'Tunjangan',
+  'THR',
   'BPJS',
   'Operasional',
   'Lembur',
   'Bonus',
+  'Service Kendaraan',
   'Cicilan Bank',
   'Cicilan Kartu Kredit',
   'Cicilan KPR',
@@ -312,4 +315,12 @@ Ambil dari: Supabase Dashboard → Project Settings → API
   'Kesehatan',
   'Transportasi',
   'Gadai',
+  'Internet',
+  'Pulsa',
+  'Token Listrik',
+  'Amal Sodakoh',
+  'PAM',
+  'Sampah',
+  'Pajak',
+  'Zakat',
   'Lainnya'

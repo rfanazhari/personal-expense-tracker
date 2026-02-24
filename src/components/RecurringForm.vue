@@ -162,11 +162,14 @@ const { formatRupiah } = useFormatting()
 
 const categories = [
   'Gaji Pokok',
+  'Tabungan',
   'Tunjangan',
+  'THR',
   'BPJS',
   'Operasional',
   'Lembur',
   'Bonus',
+  'Service Kendaraan',
   'Cicilan Bank',
   'Cicilan Kartu Kredit',
   'Cicilan KPR',
@@ -178,6 +181,14 @@ const categories = [
   'Kesehatan',
   'Transportasi',
   'Gadai',
+  'Internet',
+  'Pulsa',
+  'Token Listrik',
+  'Amal Sodakoh',
+  'PAM',
+  'Sampah',
+  'Pajak',
+  'Zakat',
   'Lainnya'
 ]
 
