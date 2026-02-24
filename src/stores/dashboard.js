@@ -5,7 +5,9 @@ export const useDashboardStore = defineStore('dashboard', {
     state: () => {
         const now = new Date()
         return {
-            totalThisMonth: 0,
+            totalDebit: 0,
+            totalKredit: 0,
+            saldo: 0,
             totalItemsThisMonth: 0,
             totalActiveRecurring: 0,
             recentTransactions: [],
@@ -27,7 +29,7 @@ export const useDashboardStore = defineStore('dashboard', {
                 const [expensesRes, recurringRes, recentRes] = await Promise.all([
                     supabase
                         .from('expenses')
-                        .select('amount')
+                        .select('amount, type')
                         .eq('month', month)
                         .eq('year', year),
 
@@ -37,7 +39,7 @@ export const useDashboardStore = defineStore('dashboard', {
 
                     supabase
                         .from('expenses')
-                        .select('id, name, category, amount, date')
+                        .select('id, name, category, type, status, amount, date')
                         .eq('month', month)
                         .eq('year', year)
                         .order('date', { ascending: false })
@@ -50,7 +52,9 @@ export const useDashboardStore = defineStore('dashboard', {
                 if (recentRes.error) throw recentRes.error
 
                 const expenses = expensesRes.data || []
-                this.totalThisMonth = expenses.reduce((sum, item) => sum + Number(item.amount), 0)
+                this.totalDebit = expenses.filter(e => e.type === 'debit').reduce((sum, item) => sum + Number(item.amount), 0)
+                this.totalKredit = expenses.filter(e => e.type === 'kredit').reduce((sum, item) => sum + Number(item.amount), 0)
+                this.saldo = this.totalKredit - this.totalDebit
                 this.totalItemsThisMonth = expenses.length
 
                 this.totalActiveRecurring = recurringRes.count || 0

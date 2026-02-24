@@ -97,11 +97,14 @@ const availableYears = computed(() => {
       
       <div v-if="dashboardStore.loading" class="animate-pulse rounded-3xl h-40 bg-white/10 relative z-10 flex items-center justify-center">
       </div>
-      <div v-else class="relative z-10">
-        <p class="text-white/90 text-sm font-medium mb-2">Total Pengeluaran</p>
-        <h2 class="text-4xl font-mono font-bold text-white tracking-tight">{{ formatRupiah(dashboardStore.totalThisMonth) }}</h2>
+      <div v-else class="relative z-10 flex flex-col items-center">
+        <p class="text-[13px] opacity-85 font-medium mb-2 text-white">Saldo Bulan Ini</p>
+        <h2 class="text-[32px] font-mono font-bold tracking-tight mb-4"
+            :class="dashboardStore.saldo < 0 ? 'text-[#FCA5A5]' : 'text-white'">
+          {{ formatRupiah(dashboardStore.saldo) }}
+        </h2>
         
-        <div class="mt-4 flex items-center justify-center gap-2">
+        <div class="flex items-center justify-center gap-2 mb-6">
           <select 
             :value="dashboardStore.selectedMonth" 
             @change="handleMonthChange"
@@ -119,6 +122,17 @@ const availableYears = computed(() => {
           >
             <option v-for="y in availableYears" :key="y" :value="y" class="text-app-text bg-app-card">{{ y }}</option>
           </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-8 w-full border-t border-white/20 pt-4">
+          <div class="text-center">
+            <p class="text-[12px] opacity-80 text-white mb-1">Debit</p>
+            <p class="font-mono text-[14px] font-bold text-white">{{ formatRupiah(dashboardStore.totalDebit) }}</p>
+          </div>
+          <div class="text-center">
+            <p class="text-[12px] opacity-80 text-white mb-1">Kredit</p>
+            <p class="font-mono text-[14px] font-bold text-white">{{ formatRupiah(dashboardStore.totalKredit) }}</p>
+          </div>
         </div>
       </div>
     </div>
@@ -184,16 +198,21 @@ const availableYears = computed(() => {
           <div class="flex flex-col gap-1.5 relative z-10 w-full">
             <p class="font-semibold text-[#F1F5F9] text-sm">{{ trx.name }}</p>
             <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-medium" :class="getCategoryClass(trx.category)">
+              <span class="px-2 py-0.5 rounded-full text-[12px] font-medium" :class="getCategoryClass(trx.category)">
                 {{ trx.category }}
               </span>
-              <span class="text-[10px] text-app-muted">{{ formatShortDate(trx.date) }}</span>
+              <span class="text-[12px] text-[#94A3B8]">{{ formatShortDate(trx.date) }}</span>
             </div>
           </div>
-          <div class="text-right whitespace-nowrap relative z-10 pl-2">
-            <p class="font-mono font-semibold text-[13px] text-[#22D3EE]">
-              {{ formatRupiah(trx.amount) }}
+          <div class="text-right whitespace-nowrap relative z-10 pl-2 flex flex-col items-end gap-1">
+            <p class="font-mono font-bold text-[14px]"
+               :class="trx.type === 'debit' ? 'text-[#EF4444]' : 'text-[#10B981]'">
+              {{ trx.type === 'debit' ? '-' : '+' }}{{ formatRupiah(trx.amount) }}
             </p>
+            <span class="text-[11px] font-medium"
+                  :class="trx.status?.toLowerCase() === 'paid' ? 'text-[#059669]' : 'text-[#D97706]'">
+              {{ trx.status }}
+            </span>
           </div>
         </div>
       </div>

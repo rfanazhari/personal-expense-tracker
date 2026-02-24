@@ -295,10 +295,21 @@ Ambil dari: Supabase Dashboard → Project Settings → API
 
 1.7 Kategori Pengeluaran (Default)
 
-Gaji Pokok
-Tunjangan
-BPJS
-Operasional
-Lembur
-Bonus
-Lainnya
+  'Gaji Pokok',
+  'Tunjangan',
+  'BPJS',
+  'Operasional',
+  'Lembur',
+  'Bonus',
+  'Cicilan Bank',
+  'Cicilan Kartu Kredit',
+  'Cicilan KPR',
+  'Cicilan Paylater',
+  'Cicilan Lainnya',
+  'Investasi',
+  'Asuransi',
+  'Pendidikan',
+  'Kesehatan',
+  'Transportasi',
+  'Gadai',
+  'Lainnya'

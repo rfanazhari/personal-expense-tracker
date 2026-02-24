@@ -70,11 +70,21 @@
           <p class="font-mono text-[15px] font-bold text-app-secondary">{{ formatRupiah(item.amount) }}</p>
         </div>
         
-        <div class="flex justify-between items-end mt-3">
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-medium" :class="getCategoryClass(item.category)">
-            {{ item.category }}
-          </span>
-          <div class="flex gap-2">
+        <div class="flex justify-between items-end mt-3 gap-2">
+          <div class="flex flex-wrap gap-[6px]">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium" :class="getCategoryClass(item.category)">
+              {{ item.category }}
+            </span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium capitalize"
+                  :class="item.type === 'debit' ? 'bg-[#FEF2F2] text-[#EF4444]' : 'bg-[#ECFDF5] text-[#10B981]'">
+              {{ item.type }}
+            </span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium capitalize"
+                  :class="(!item.status || item.status.toLowerCase() === 'paid') ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#FFFBEB] text-[#D97706]'">
+              {{ item.status || 'Paid' }}
+            </span>
+          </div>
+          <div class="flex gap-2 shrink-0">
             <button @click="openEditForm(item)" class="w-8 h-8 rounded-full bg-app-primary/10 text-app-primary flex items-center justify-center active:scale-90 transition-transform">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             </button>
@@ -87,9 +97,21 @@
     </div>
 
     <!-- Total Footer -->
-    <div v-if="store.items.length > 0" class="mt-8 pt-6 border-t border-app-border flex justify-between items-center pb-8">
-      <span class="text-sm font-medium text-app-muted">Total Bulan Ini</span>
-      <span class="text-2xl font-mono font-bold text-app-text">{{ formatRupiah(store.getTotal) }}</span>
+    <div v-if="store.items.length > 0" class="bg-[#FFFFFF] border border-[#E2E8F0] rounded-xl p-4 mt-4 mb-6">
+      <div class="flex justify-between items-center py-[6px]">
+        <span class="text-[13px] text-[#64748B] font-medium">Total Debit</span>
+        <span class="font-mono font-bold text-[15px] text-[#EF4444]">{{ formatRupiah(store.totalDebit) }}</span>
+      </div>
+      <div class="flex justify-between items-center py-[6px]">
+        <span class="text-[13px] text-[#64748B] font-medium">Total Kredit</span>
+        <span class="font-mono font-bold text-[15px] text-[#10B981]">{{ formatRupiah(store.totalKredit) }}</span>
+      </div>
+      <div class="flex justify-between items-center border-t border-[#E2E8F0] my-2 pt-2 pb-[6px]">
+        <span class="text-[14px] font-bold text-[#1E293B]">Saldo</span>
+        <span class="font-mono font-bold text-[18px]" :class="store.saldo >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'">
+          {{ formatRupiah(store.saldo) }}
+        </span>
+      </div>
     </div>
 
     <!-- FAB Button -->

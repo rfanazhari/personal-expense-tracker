@@ -16,6 +16,29 @@
       </div>
 
       <form @submit.prevent="handleSubmit" class="p-6 overflow-y-auto flex-1 space-y-4">
+        <!-- Tipe (Debit / Kredit) -->
+        <div class="space-y-1">
+          <label class="block text-sm text-app-muted">Tipe *</label>
+          <div class="flex gap-2">
+            <button 
+              type="button"
+              @click="form.type = 'debit'"
+              :class="form.type === 'debit' ? 'bg-[#EF4444] text-white border-[#EF4444]' : 'bg-[#F1F5F9] text-[#94A3B8] border-[#E2E8F0]'"
+              class="flex-1 h-12 rounded-xl font-medium border transition-colors flex items-center justify-center"
+            >
+              Debit
+            </button>
+            <button 
+              type="button"
+              @click="form.type = 'kredit'"
+              :class="form.type === 'kredit' ? 'bg-[#10B981] text-white border-[#10B981]' : 'bg-[#F1F5F9] text-[#94A3B8] border-[#E2E8F0]'"
+              class="flex-1 h-12 rounded-xl font-medium border transition-colors flex items-center justify-center"
+            >
+              Kredit
+            </button>
+          </div>
+        </div>
+
         <!-- Nama Item -->
         <div class="space-y-1">
           <label class="block text-sm text-app-muted">Nama Item *</label>
@@ -55,6 +78,30 @@
             class="w-full h-12 px-4 bg-[#1E293B] border border-[#334155] rounded-xl focus:border-app-primary focus:shadow-[0_0_12px_rgba(99,102,241,0.3)] outline-none text-app-text font-mono font-medium transition-all placeholder-slate-500"
             placeholder="Rp 0"
           />
+        </div>
+
+        <!-- Status Default (Paid / Unpaid) -->
+        <div class="space-y-1">
+          <label class="block text-sm text-app-muted">Status Default *</label>
+          <div class="flex gap-2">
+            <button 
+              type="button"
+              @click="form.default_status = 'paid'"
+              :class="form.default_status === 'paid' ? 'bg-[#10B981] text-white border-[#10B981]' : 'bg-[#F1F5F9] text-[#94A3B8] border-[#E2E8F0]'"
+              class="flex-1 h-12 rounded-xl font-medium border transition-colors flex items-center justify-center"
+            >
+              Paid
+            </button>
+            <button 
+              type="button"
+              @click="form.default_status = 'unpaid'"
+              :class="form.default_status === 'unpaid' ? 'bg-[#F59E0B] text-white border-[#F59E0B]' : 'bg-[#F1F5F9] text-[#94A3B8] border-[#E2E8F0]'"
+              class="flex-1 h-12 rounded-xl font-medium border transition-colors flex items-center justify-center"
+            >
+              Unpaid
+            </button>
+          </div>
+          <p class="text-xs text-app-muted mt-1">Status ini akan dipakai saat generate ke bulan baru</p>
         </div>
 
         <!-- Keterangan -->
@@ -120,13 +167,26 @@ const categories = [
   'Operasional',
   'Lembur',
   'Bonus',
+  'Cicilan Bank',
+  'Cicilan Kartu Kredit',
+  'Cicilan KPR',
+  'Cicilan Paylater',
+  'Cicilan Lainnya',
+  'Investasi',
+  'Asuransi',
+  'Pendidikan',
+  'Kesehatan',
+  'Transportasi',
+  'Gadai',
   'Lainnya'
 ]
 
 const form = ref({
+  type: 'debit',
   name: '',
   category: '',
   estimated_amount: 0,
+  default_status: 'paid',
   description: ''
 })
 
@@ -136,17 +196,21 @@ const isEdit = computed(() => !!props.item)
 const initForm = () => {
   if (props.item) {
     form.value = {
+      type: props.item.type || 'debit',
       name: props.item.name,
       category: props.item.category,
       estimated_amount: props.item.estimated_amount || 0,
+      default_status: props.item.default_status || 'paid',
       description: props.item.description || ''
     }
     displayAmount.value = formatRupiah(props.item.estimated_amount || 0)
   } else {
     form.value = {
+      type: 'debit',
       name: '',
       category: '',
       estimated_amount: 0,
+      default_status: 'paid',
       description: ''
     }
     displayAmount.value = ''

@@ -42,6 +42,29 @@
           </select>
         </div>
 
+        <!-- Tipe (Debit / Kredit) -->
+        <div class="space-y-1">
+          <label class="block text-sm text-app-muted">Tipe *</label>
+          <div class="flex gap-2">
+            <button 
+              type="button"
+              @click="form.type = 'debit'"
+              :class="form.type === 'debit' ? 'bg-[#EF4444] text-white border-[#EF4444]' : 'bg-[#F1F5F9] text-[#94A3B8] border-[#E2E8F0]'"
+              class="flex-1 h-12 rounded-xl font-medium border transition-colors flex items-center justify-center"
+            >
+              Debit
+            </button>
+            <button 
+              type="button"
+              @click="form.type = 'kredit'"
+              :class="form.type === 'kredit' ? 'bg-[#10B981] text-white border-[#10B981]' : 'bg-[#F1F5F9] text-[#94A3B8] border-[#E2E8F0]'"
+              class="flex-1 h-12 rounded-xl font-medium border transition-colors flex items-center justify-center"
+            >
+              Kredit
+            </button>
+          </div>
+        </div>
+
         <!-- Nama Item -->
         <div class="space-y-1">
           <label class="block text-sm text-app-muted">Nama Item *</label>
@@ -81,6 +104,29 @@
             class="w-full h-12 px-4 bg-[#1E293B] border border-[#334155] rounded-xl focus:border-app-primary focus:shadow-[0_0_12px_rgba(99,102,241,0.3)] outline-none text-app-text font-mono font-medium transition-all placeholder-slate-500"
             placeholder="Rp 0"
           />
+        </div>
+
+        <!-- Status (Paid / Unpaid) -->
+        <div class="space-y-1">
+          <label class="block text-sm text-app-muted">Status *</label>
+          <div class="flex gap-2">
+            <button 
+              type="button"
+              @click="form.status = 'paid'"
+              :class="form.status === 'paid' ? 'bg-[#10B981] text-white border-[#10B981]' : 'bg-[#F1F5F9] text-[#94A3B8] border-[#E2E8F0]'"
+              class="flex-1 h-12 rounded-xl font-medium border transition-colors flex items-center justify-center"
+            >
+              Paid
+            </button>
+            <button 
+              type="button"
+              @click="form.status = 'unpaid'"
+              :class="form.status === 'unpaid' ? 'bg-[#F59E0B] text-white border-[#F59E0B]' : 'bg-[#F1F5F9] text-[#94A3B8] border-[#E2E8F0]'"
+              class="flex-1 h-12 rounded-xl font-medium border transition-colors flex items-center justify-center"
+            >
+              Unpaid
+            </button>
+          </div>
         </div>
 
         <!-- Keterangan -->
@@ -148,6 +194,17 @@ const categories = [
   'Operasional',
   'Lembur',
   'Bonus',
+  'Cicilan Bank',
+  'Cicilan Kartu Kredit',
+  'Cicilan KPR',
+  'Cicilan Paylater',
+  'Cicilan Lainnya',
+  'Investasi',
+  'Asuransi',
+  'Pendidikan',
+  'Kesehatan',
+  'Transportasi',
+  'Gadai',
   'Lainnya'
 ]
 
@@ -162,9 +219,11 @@ const getTodayFormatted = () => {
 
 const form = ref({
   date: getTodayFormatted(),
+  type: 'debit',
   name: '',
   category: '',
   amount: 0,
+  status: 'paid',
   description: '',
   is_from_recurring: false,
   recurring_id: null
@@ -178,9 +237,11 @@ const handleRecurringChange = () => {
     if (selectedRecurringId.value) {
         const item = recurringStore.items.find(i => i.id === selectedRecurringId.value)
         if (item) {
+            form.value.type = item.type || 'debit'
             form.value.name = item.name
             form.value.category = item.category
             form.value.amount = item.estimated_amount
+            form.value.status = item.default_status || 'paid'
             form.value.is_from_recurring = true
             form.value.recurring_id = item.id
             displayAmount.value = formatRupiah(item.estimated_amount)
@@ -195,9 +256,11 @@ const initForm = () => {
   if (props.item) {
     form.value = {
       date: props.item.date,
+      type: props.item.type || 'debit',
       name: props.item.name,
       category: props.item.category,
       amount: props.item.amount || 0,
+      status: props.item.status || 'paid',
       description: props.item.description || '',
       is_from_recurring: props.item.is_from_recurring || false,
       recurring_id: props.item.recurring_id || null
@@ -207,9 +270,11 @@ const initForm = () => {
   } else {
     form.value = {
       date: getTodayFormatted(),
+      type: 'debit',
       name: '',
       category: '',
       amount: 0,
+      status: 'paid',
       description: '',
       is_from_recurring: false,
       recurring_id: null

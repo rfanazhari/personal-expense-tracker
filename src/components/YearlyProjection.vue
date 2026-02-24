@@ -3,9 +3,20 @@ import { ref, watch, computed } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { useFormatting } from '@/composables/useFormatting'
 import { Bar } from 'vue-chartjs'
-import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js'
+import { 
+  Chart as ChartJS, 
+  Title, 
+  Tooltip, 
+  Legend, 
+  BarElement, 
+  LineElement, 
+  PointElement, 
+  LineController, 
+  CategoryScale, 
+  LinearScale 
+} from 'chart.js'
 
-ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
+ChartJS.register(Title, Tooltip, Legend, BarElement, LineElement, PointElement, LineController, CategoryScale, LinearScale)
 
 const props = defineProps({
   year: {
@@ -17,10 +28,7 @@ const props = defineProps({
 const { formatRupiah, getMonthName } = useFormatting()
 
 const loading = ref(false)
-const projectionData = ref([])
-const totalYTD = ref(0)
-const projectedFullYear = ref(0)
-const averagePerMonth = ref(0)
+const monthsData = ref([])
 
 const fetchProjection = async () => {
   loading.value = true
@@ -30,61 +38,59 @@ const fetchProjection = async () => {
 
     const { data, error } = await supabase
       .from('expenses')
-      .select('month, amount')
+      .select('month, year, amount, type, description, date')
       .eq('year', props.year)
       .eq('user_id', user.id)
+      .order('date', { ascending: true })
 
     if (error) throw error
 
-    // aggregate
-    let totalActual = 0
-    let actualCount = 0
+    // process data per bulan
+    let runningTotal = 0
+    let lastSaldo = 0
+    let lastDebit = 0
+    let lastKredit = 0
 
-    const grouped = data.reduce((acc, curr) => {
-        if (!acc[curr.month]) acc[curr.month] = 0;
-        acc[curr.month] += Number(curr.amount);
-        return acc;
-    }, {});
+    const monthlyData = Array.from({ length: 12 }, (_, i) => {
+      const month = i + 1
+      const monthExpenses = data.filter(e => e.month === month)
 
-    const actualMonthsData = Object.keys(grouped).map(Number)
-    actualCount = actualMonthsData.length
-    
-    Object.values(grouped).forEach(amount => {
-        totalActual += amount
+      const totalDebit = monthExpenses
+        .filter(e => e.type === 'debit')
+        .reduce((sum, e) => sum + Number(e.amount), 0)
+
+      if (totalDebit !== 0) {
+        lastDebit = totalDebit
+      }
+
+      const totalKredit = monthExpenses
+        .filter(e => e.type === 'kredit')
+        .reduce((sum, e) => sum + Number(e.amount), 0)
+
+      if (totalKredit !== 0) {
+        lastKredit = totalKredit
+      }
+
+      const saldo = totalKredit - totalDebit
+
+      // akumulasi adalah running total
+      if (saldo !== 0) {
+        lastSaldo = saldo
+      }
+      runningTotal += saldo !== 0 ? saldo : lastSaldo
+
+      return {
+        month,
+        monthName: getMonthName(month),
+        totalDebit: totalDebit !== 0 ? totalDebit : lastDebit,
+        totalKredit: totalKredit !== 0 ? totalKredit : lastKredit,
+        saldo: saldo !== 0 ? saldo : lastSaldo,
+        akumulasi: runningTotal,
+        hasData: monthExpenses.length > 0
+      }
     })
 
-    totalYTD.value = totalActual
-    const average = actualCount > 0 ? (totalActual / actualCount) : 0
-    averagePerMonth.value = average
-
-    const result = []
-    let totalProjected = 0
-
-    for (let m = 1; m <= 12; m++) {
-      if (grouped[m] !== undefined) {
-        result.push({
-          month: m,
-          monthName: getMonthName(m),
-          amountActual: grouped[m],
-          amountProjected: 0,
-          isActual: true
-        })
-        totalProjected += grouped[m]
-      } else {
-        const projVal = actualCount > 0 ? average : 0;
-        result.push({
-          month: m,
-          monthName: getMonthName(m),
-          amountActual: 0,
-          amountProjected: projVal,
-          isActual: false
-        })
-        totalProjected += projVal
-      }
-    }
-
-    projectedFullYear.value = totalProjected
-    projectionData.value = result
+    monthsData.value = monthlyData
 
   } catch (error) {
     console.error('Error fetching projection:', error)
@@ -95,24 +101,49 @@ const fetchProjection = async () => {
 
 watch(() => props.year, fetchProjection, { immediate: true })
 
+const isCurrentMonth = (m) => {
+  const d = new Date()
+  return d.getMonth() + 1 === m && String(d.getFullYear()) === String(props.year)
+}
+
+const totalDebitTahunIni = computed(() => monthsData.value.reduce((sum, m) => sum + m.totalDebit, 0))
+const totalKreditTahunIni = computed(() => monthsData.value.reduce((sum, m) => sum + m.totalKredit, 0))
+const saldoAkhir = computed(() => monthsData.value[monthsData.value.length - 1].akumulasi)
+
 const chartData = computed(() => {
   return {
-    labels: projectionData.value.map(d => d.monthName.substring(0, 3)),
+    labels: monthsData.value.map(d => d.monthName.substring(0, 3)),
     datasets: [
       {
-        label: 'Aktual',
-        backgroundColor: '#6366F1', // Primary / Indigo
-        data: projectionData.value.map(d => d.isActual ? d.amountActual : 0),
-        borderRadius: 4
+        type: 'line',
+        label: 'Akumulasi',
+        borderColor: '#6366F1', // Indigo
+        backgroundColor: '#6366F1',
+        borderWidth: 2,
+        pointBackgroundColor: '#fff',
+        pointBorderColor: '#6366F1',
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        fill: false,
+        tension: 0.3,
+        yAxisID: 'y1',
+        data: monthsData.value.map(d => d.akumulasi)
       },
       {
-        label: 'Proyeksi',
-        backgroundColor: 'rgba(34, 211, 238, 0.5)', // Secondary / Cyan 50%
-        borderColor: '#22D3EE',
-        borderWidth: 1,
-        borderDash: [4, 4],
-        data: projectionData.value.map(d => !d.isActual ? d.amountProjected : 0),
-        borderRadius: 4
+        type: 'bar',
+        label: 'Debit',
+        backgroundColor: '#EF4444', // Red
+        data: monthsData.value.map(d => d.totalDebit),
+        borderRadius: 4,
+        yAxisID: 'y'
+      },
+      {
+        type: 'bar',
+        label: 'Kredit',
+        backgroundColor: '#10B981', // Emerald
+        data: monthsData.value.map(d => d.totalKredit),
+        borderRadius: 4,
+        yAxisID: 'y'
       }
     ]
   }
@@ -121,29 +152,51 @@ const chartData = computed(() => {
 const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
+  interaction: {
+    mode: 'index',
+    intersect: false,
+  },
   scales: {
     x: {
-      stacked: true,
       grid: {
-        color: '#1E293B',
+        color: '#E2E8F0',
         drawBorder: false
       },
       ticks: {
-        color: '#94A3B8'
+        color: '#64748B'
       }
     },
     y: {
-      stacked: true,
+      type: 'linear',
+      display: true,
+      position: 'left',
       grid: {
-        color: '#1E293B',
+        color: '#E2E8F0',
         drawBorder: false
       },
       ticks: {
-        color: '#94A3B8',
+        color: '#64748B',
         callback: function(value) {
           if (value === 0) return '0';
-          if (value >= 1000000) return (value / 1000000) + 'jt';
-          if (value >= 1000) return (value / 1000) + 'k';
+          if (Math.abs(value) >= 1000000) return (value / 1000000) + 'jt';
+          if (Math.abs(value) >= 1000) return (value / 1000) + 'k';
+          return value;
+        }
+      }
+    },
+    y1: {
+      type: 'linear',
+      display: true,
+      position: 'right',
+      grid: {
+        drawOnChartArea: false // only draw grid lines for one axis
+      },
+      ticks: {
+        color: '#6366F1',
+        callback: function(value) {
+          if (value === 0) return '0';
+          if (Math.abs(value) >= 1000000) return (value / 1000000) + 'jt';
+          if (Math.abs(value) >= 1000) return (value / 1000) + 'k';
           return value;
         }
       }
@@ -152,15 +205,19 @@ const chartOptions = {
   plugins: {
     legend: {
       labels: {
-        color: '#F1F5F9'
+        color: '#475569',
+        font: { family: 'inherit', weight: '500' },
+        usePointStyle: true,
+        boxWidth: 8
       }
     },
     tooltip: {
-      backgroundColor: '#111827',
-      titleColor: '#F1F5F9',
-      bodyColor: '#94A3B8',
-      borderColor: '#1E293B',
+      backgroundColor: '#1E293B',
+      titleColor: '#F8FAFC',
+      bodyColor: '#CBD5E1',
+      borderColor: '#334155',
       borderWidth: 1,
+      padding: 12,
       callbacks: {
         label: function(context) {
           let label = context.dataset.label || '';
@@ -179,80 +236,77 @@ const chartOptions = {
 </script>
 
 <template>
-  <div class="bg-app-card rounded-2xl shadow-[0_0_16px_rgba(99,102,241,0.03)] border border-app-border overflow-hidden">
+  <div class="bg-white rounded-2xl shadow-[0_0_16px_rgba(99,102,241,0.03)] border border-slate-200 overflow-hidden">
     <!-- Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 md:p-6 border-b border-app-border bg-[#0A0E1A]/50">
-      <div class="bg-app-card p-5 rounded-2xl shadow-sm border border-app-border relative overflow-hidden group">
-        <div class="absolute inset-0 bg-gradient-to-br from-app-success/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <h3 class="text-sm font-medium text-app-muted mb-2 relative z-10">Total Aktual YTD</h3>
-        <p class="text-2xl font-mono font-bold text-app-text relative z-10">{{ loading ? '...' : formatRupiah(totalYTD) }}</p>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 md:p-6 border-b border-slate-200 bg-[#F8FAFC]">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <h3 class="text-sm font-medium text-slate-500 mb-1">Total Debit Tahun Ini</h3>
+        <p class="text-2xl font-mono font-bold text-[#EF4444]">{{ loading ? '...' : formatRupiah(totalDebitTahunIni) }}</p>
       </div>
-      <div class="bg-app-card p-5 rounded-2xl shadow-sm border border-app-border relative overflow-hidden group">
-        <div class="absolute inset-0 bg-gradient-to-br from-app-secondary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <h3 class="text-sm font-medium text-app-muted mb-2 relative z-10">Proyeksi Full Year</h3>
-        <p class="text-2xl font-mono font-bold text-app-secondary relative z-10">{{ loading ? '...' : formatRupiah(projectedFullYear) }}</p>
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <h3 class="text-sm font-medium text-slate-500 mb-1">Total Kredit Tahun Ini</h3>
+        <p class="text-2xl font-mono font-bold text-[#10B981]">{{ loading ? '...' : formatRupiah(totalKreditTahunIni) }}</p>
       </div>
-      <div class="bg-app-card p-5 rounded-2xl shadow-sm border border-app-border relative overflow-hidden group">
-        <div class="absolute inset-0 bg-gradient-to-br from-app-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <h3 class="text-sm font-medium text-app-muted mb-2 relative z-10">Rata-rata / Bulan (Aktual)</h3>
-        <p class="text-2xl font-mono font-bold text-app-primary relative z-10">{{ loading ? '...' : formatRupiah(averagePerMonth) }}</p>
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <h3 class="text-sm font-medium text-slate-500 mb-1">Saldo Akhir</h3>
+        <p class="text-2xl font-mono font-bold text-[#6366F1]">{{ loading ? '...' : formatRupiah(saldoAkhir) }}</p>
       </div>
     </div>
 
     <!-- Chart -->
-    <div class="p-4 md:p-6 border-b border-app-border">
-      <h3 class="text-lg font-bold text-app-text mb-6">Grafik Proyeksi Tahunan</h3>
-      <div class="h-[250px] w-full">
+    <div class="p-4 md:p-6 border-b border-slate-200 bg-white">
+      <h3 class="text-lg font-bold text-slate-800 mb-6">Grafik Arus Kas</h3>
+      <div class="h-[300px] w-full">
         <Bar v-if="!loading" :data="chartData" :options="chartOptions" />
         <div v-else class="h-full w-full flex items-center justify-center">
-            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-app-primary"></div>
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div>
         </div>
       </div>
     </div>
 
     <!-- Data Table -->
     <div class="overflow-x-auto print:overflow-visible">
-      <table class="min-w-[600px] w-full text-left border-collapse">
-        <thead class="bg-[#1E293B] text-app-muted text-xs uppercase tracking-wider">
+      <table class="min-w-[1000px] w-full text-left border-collapse whitespace-nowrap">
+        <thead class="bg-[#F8FAFC] text-slate-500 text-xs uppercase tracking-wider font-semibold">
           <tr>
-            <th class="py-3 px-6 font-semibold">Bulan</th>
-            <th class="py-3 px-6 font-semibold text-right">Aktual</th>
-            <th class="py-3 px-6 font-semibold text-right">Proyeksi</th>
-            <th class="py-3 px-6 font-semibold text-center">Status</th>
+            <th class="py-3 px-4 border-b border-slate-200 w-24">Bulan</th>
+            <th class="py-3 px-4 text-right border-b border-slate-200">Total Debit</th>
+            <th class="py-3 px-4 text-right border-b border-slate-200">Total Kredit</th>
+            <th class="py-3 px-4 text-right border-b border-slate-200">Saldo</th>
+            <th class="py-3 px-4 text-right border-b border-slate-200">Akumulasi</th>
           </tr>
         </thead>
         <tbody class="text-sm">
           <tr v-if="loading">
-            <td colspan="4" class="px-6 py-8 text-center text-app-muted">
-              <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-app-primary mx-auto mb-2"></div>
-              Memuat data...
+            <td colspan="5" class="px-6 py-8 text-center text-slate-500">
+              <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-500 mx-auto mb-2"></div>
+              Memuat data rekap tahunan...
             </td>
           </tr>
           <template v-else>
-            <tr v-for="item in projectionData" :key="item.month" :class="!item.isActual ? 'bg-[#1E293B]/20' : 'bg-transparent border-b border-[#1E293B]/30'">
-              <td class="px-6 py-4 font-medium text-app-text">
+            <tr 
+              v-for="(item, index) in monthsData" 
+              :key="item.month" 
+              :class="[
+                isCurrentMonth(item.month) ? 'bg-[#EEF2FF]' : 'bg-white',
+                'hover:bg-[#F8FAFC] transition-colors border-b border-slate-100'
+              ]"
+            >
+              <td class="px-4 py-3 font-medium text-slate-700">
                 {{ item.monthName }}
               </td>
-              <td class="px-6 py-4 text-right font-mono font-medium text-app-text">
-                {{ item.isActual ? formatRupiah(item.amountActual) : '-' }}
+              <td class="px-4 py-3 text-right font-mono" :class="item.totalDebit > 0 ? 'text-[#EF4444]' : 'text-slate-400'">
+                {{ item.totalDebit > 0 ? formatRupiah(item.totalDebit) : '-' }}
               </td>
-              <td class="px-6 py-4 text-right font-mono text-app-muted">
-                {{ !item.isActual ? formatRupiah(item.amountProjected) : '-' }}
+              <td class="px-4 py-3 text-right font-mono" :class="item.totalKredit > 0 ? 'text-[#10B981]' : 'text-slate-400'">
+                {{ item.totalKredit > 0 ? formatRupiah(item.totalKredit) : '-' }}
               </td>
-              <td class="px-6 py-4 text-center">
-                <span v-if="item.isActual" class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-medium bg-app-success/20 text-app-success tracking-wide">
-                  AKTUAL
-                </span>
-                <span v-else class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-medium bg-app-primary/20 text-app-primary tracking-wide">
-                  ESTIMASI
-                </span>
+              <td class="px-4 py-3 text-right font-mono font-medium" :class="item.saldo >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'">
+                {{ formatRupiah(item.saldo) }}
               </td>
-            </tr>
-            <tr class="bg-app-primary/10 border-t border-app-primary/20">
-              <td class="px-6 py-5 font-bold text-app-text tracking-wider text-xs uppercase">Total</td>
-              <td class="px-6 py-5 text-right font-mono font-bold text-app-text">{{ formatRupiah(totalYTD) }}</td>
-              <td class="px-6 py-5 text-right font-mono font-bold text-app-secondary">{{ formatRupiah(projectedFullYear) }}</td>
-              <td class="px-6 py-5 text-center"></td>
+              <td class="px-4 py-3 text-right font-mono font-bold text-[#6366F1]">
+                {{ formatRupiah(item.akumulasi) }}
+              </td>
             </tr>
           </template>
         </tbody>
@@ -260,3 +314,4 @@ const chartOptions = {
     </div>
   </div>
 </template>
+

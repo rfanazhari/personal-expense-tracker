@@ -19,7 +19,7 @@ export const useExpensesStore = defineStore('expenses', {
             try {
                 const { data, error } = await supabase
                     .from('expenses')
-                    .select('*')
+                    .select('id, name, category, type, status, amount, date, month, year, description, is_from_recurring, recurring_id, created_at')
                     .eq('month', month)
                     .eq('year', year)
                     .order('date', { ascending: true })
@@ -131,7 +131,7 @@ export const useExpensesStore = defineStore('expenses', {
                 // 1. Fetch recurring items for user
                 const { data: recurringItems, error: recurringError } = await supabase
                     .from('recurring_items')
-                    .select('*')
+                    .select('id, name, category, type, default_status, estimated_amount, description')
 
                 if (recurringError) throw recurringError
 
@@ -164,9 +164,11 @@ export const useExpensesStore = defineStore('expenses', {
                     name: r.name,
                     category: r.category,
                     amount: r.estimated_amount,
-                    description: r.description || '',
+                    description: r.description ?? null,
                     is_from_recurring: true,
-                    recurring_id: r.id
+                    recurring_id: r.id,
+                    type: r.type,
+                    status: r.default_status ?? 'paid'
                 }))
 
                 // 6. Insert
@@ -194,6 +196,15 @@ export const useExpensesStore = defineStore('expenses', {
         }
     },
     getters: {
+        totalDebit: (state) => {
+            return state.items.filter(i => i.type === 'debit').reduce((sum, item) => sum + Number(item.amount), 0)
+        },
+        totalKredit: (state) => {
+            return state.items.filter(i => i.type === 'kredit').reduce((sum, item) => sum + Number(item.amount), 0)
+        },
+        saldo(state) {
+            return this.totalKredit - this.totalDebit
+        },
         getTotal: (state) => {
             return state.items.reduce((sum, item) => sum + Number(item.amount), 0)
         }
